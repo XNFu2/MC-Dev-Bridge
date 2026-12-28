@@ -1,0 +1,165 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("src/generated/**/.cache")
+}
+
+repositories {
+    mavenCentral()
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.apache.logging.log4j:log4j-core:2.22.1'
+    testImplementation 'org.slf4j:slf4j-api:2.0.13'
+}
+
+tasks.named('compileTestJava', JavaCompile).configure {
+    classpath += sourceSets.main.compileClasspath
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    classpath += sourceSets.main.compileClasspath
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+// Dedicated servers receive an allowlisted jar without the development bridge entry point.
+sourceSets {
+    receiver {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+def receiverJar = tasks.register('receiverJar', Jar) {
+    archiveBaseName = 'mc_dev_bridge_data'
+    from(sourceSets.receiver.output)
+    from(sourceSets.main.output) {
+        include 'com/xnfu/mc_dev_bridge/datasync/**'
+        exclude 'com/xnfu/mc_dev_bridge/datasync/DataClient*'
+        exclude 'com/xnfu/mc_dev_bridge/datasync/Workspace*'
+        include 'com/xnfu/mc_dev_bridge/security/SafeGamePaths*.class'
+    }
+    from('src/receiver/templates') {
+        expand(mod_version: mod_version, mod_license: mod_license, loader_version_range: loader_version_range,
+                minecraft_version_range: minecraft_version_range)
+    }
+}
+def dataKit = tasks.register('dataKit', Zip) {
+    archiveClassifier = 'data-kit'
+    into('server/mods') { from receiverJar }
+    into('server') { from 'src/receiver/kit' }
+    into('client/mods') { from tasks.named('jar') }
+    into('client') { from 'tools/dbdata' }
+    from 'docs/SERVER_DATA_EDITING_PROPOSAL.md'
+}
+tasks.named('assemble') { dependsOn dataKit }
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

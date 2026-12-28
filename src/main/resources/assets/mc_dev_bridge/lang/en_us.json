@@ -1,0 +1,9 @@
+{
+  "mc_dev_bridge.command.status.header": "§6[MC Dev Bridge] §fRuntime Bridge Status",
+  "mc_dev_bridge.command.status.running": "§aRunning",
+  "mc_dev_bridge.command.status.stopped": "§cStopped",
+  "mc_dev_bridge.command.token.discovery": "§6[MC Dev Bridge] §fRead the token from this instance's mc_dev_bridge/discovery.json. Keep the file private.",
+  "mc_dev_bridge.command.management.failed": "MC Dev Bridge operation failed. Check the listener status, config and logs.",
+  "mc_dev_bridge.command.token.rotated": "§6[MC Dev Bridge] §aBearer Token rotated. Discovery file updated.",
+  "mc_dev_bridge.command.reload.done": "§6[MC Dev Bridge] §aConfiguration reloaded."
+}

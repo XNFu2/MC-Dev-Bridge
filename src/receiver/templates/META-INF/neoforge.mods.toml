@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+[[mods]]
+modId="mc_dev_bridge_data"
+version="${mod_version}"
+displayName="MC Dev Bridge Data Receiver"
+description="Dedicated server receiver for authenticated operator data updates."
+[[dependencies.mc_dev_bridge_data]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.mc_dev_bridge_data]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="SERVER"

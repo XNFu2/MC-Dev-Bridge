@@ -1,0 +1,9 @@
+{
+  "mc_dev_bridge.command.status.header": "§6[MC Dev Bridge] §f运行时桥接状态",
+  "mc_dev_bridge.command.status.running": "§a运行中",
+  "mc_dev_bridge.command.status.stopped": "§c已停止",
+  "mc_dev_bridge.command.token.discovery": "§6[MC Dev Bridge] §f请从本机实例的 mc_dev_bridge/discovery.json 读取令牌。请勿分享该文件。",
+  "mc_dev_bridge.command.management.failed": "MC Dev Bridge 操作失败。请检查服务状态、配置文件和日志。",
+  "mc_dev_bridge.command.token.rotated": "§6[MC Dev Bridge] §a访问令牌已轮换，自动发现文件已同步更新。",
+  "mc_dev_bridge.command.reload.done": "§6[MC Dev Bridge] §a配置已热重载。"
+}
