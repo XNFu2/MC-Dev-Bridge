@@ -1,6 +1,6 @@
 # MC Dev Bridge 0.3.1
 
-本项目主要由 AI 完成，XNFu 负责需求评审与实际使用反馈。项目自有代码和文档采用 [MIT 许可证](LICENSE)，第三方依赖遵循各自的许可条款。
+本项目主要由 AI 完成，[XNFu](https://github.com/XNFu2) 负责需求评审与实际使用反馈，[gao918929](https://github.com/gao918929) 提供 ChatGPT 6.3 Astra 使用额度支持。项目自有代码和文档采用 [MIT 许可证](LICENSE)，第三方依赖遵循各自的许可条款。
 
 MC Dev Bridge 为 **Minecraft 1.21.1 / NeoForge 21.1.268** 提供本地开发与回归测试接口。AI Agent 和脚本可通过同一个端口的 MCP Streamable HTTP（`/mcp`）或 REST JSON（`/api/*`）检查世界、执行场景、定位异常和拍摄客户端画面。
 
@@ -67,3 +67,8 @@ MCP 客户端可从发现文件读取 `mcpUrl` 并设置 Bearer 鉴权。`tools/
 - [Skill](.agents/skills/mc-dev-bridge/SKILL.md) 可整目录复制到支持项目技能的 Agent 工作区。请将 `scripts/bridge_cli.ps1` 和 `scripts/McDevBridge.psm1` 保留在同一目录。
 - [操作示例](.agents/skills/mc-dev-bridge/references/playbooks.md) 展示如何复用 PowerShell 会话、核对存档、执行场景和清理现场。
 - [可选 Kotlin DSL](examples/kotlin-dsl/README.md) 在游戏外生成 `scenario.run` 的 JSON。按示例说明准备好 Gradle Wrapper 和依赖缓存后，运行 `pwsh -NoProfile -File .\examples\kotlin-dsl\verify.ps1` 可离线编译和验证示例。生成文件不会连接游戏，模组也无需 Kotlin 运行库或开启动态执行。实际提交场景需要写权限。
+
+## 贡献者
+
+- [XNFu](https://github.com/XNFu2) 负责需求评审与实际使用反馈。
+- [gao918929](https://github.com/gao918929) 提供 ChatGPT 6.3 Astra 使用额度支持。
