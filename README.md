@@ -1,38 +1,40 @@
 # MC Dev Bridge 0.3.1
 
-本项目主要由 AI 完成，[XNFu](https://github.com/XNFu2) 负责需求评审与实际使用反馈，[gao918929](https://github.com/gao918929) 提供 ChatGPT 6.3 Astra 使用额度支持。项目自有代码和文档采用 [MIT 许可证](LICENSE)，第三方依赖遵循各自的许可条款。
+English | [简体中文](README.zh-CN.md)
 
-MC Dev Bridge 为 **Minecraft 1.21.1 / NeoForge 21.1.268** 提供本地开发与回归测试接口。AI Agent 和脚本可通过同一个端口的 MCP Streamable HTTP（`/mcp`）或 REST JSON（`/api/*`）检查世界、执行场景、定位异常和拍摄客户端画面。
+**Mostly developed by AI.** [XNFu](https://github.com/XNFu2) handles requirements review and real-world usage feedback, and [gao918929](https://github.com/gao918929) provides ChatGPT 6.3 Astra usage quota support. Original code and documentation are licensed under the [MIT License](LICENSE); third-party dependencies follow their respective license terms.
 
-模组使用 Java 21 构建，目标运行环境包括 Java 25 / ZGC。HTTP 服务使用 JDK 内置的 `HttpServer`，无需 Node.js、Mixin 或指定整合包。Rhino 仅用于可选的 `eval.js`。
+MC Dev Bridge exposes local development and regression-testing interfaces for **Minecraft 1.21.1 / NeoForge 21.1.268**. AI agents and scripts can inspect worlds, run scenarios, diagnose errors, and capture client screenshots over MCP Streamable HTTP (`/mcp`) or REST JSON (`/api/*`) on a single port.
 
-[API 与接入手册](docs/API_REFERENCE.md) · [Agent Skill](.agents/skills/mc-dev-bridge/SKILL.md) · [JSON 速查表](.agents/skills/mc-dev-bridge/references/tools-cheatsheet.md) · [架构说明](docs/ARCHITECTURE.md)
+The mod builds with Java 21 and targets runtimes including Java 25 / ZGC. Its HTTP server uses the JDK's built-in `HttpServer`, with no Node.js, Mixins, or modpack dependency required. Rhino is used only for the optional `eval.js` tool.
 
-## 构建与启动
+[API Reference](docs/API_REFERENCE.md) · [Agent Skill](.agents/skills/mc-dev-bridge/SKILL.md) · [JSON Cheatsheet](.agents/skills/mc-dev-bridge/references/tools-cheatsheet.md) · [Architecture](docs/ARCHITECTURE.md)
 
-安装 **JDK 21** 和 **Gradle 9.2.1**，在项目根目录运行以下命令。首次构建需要联网下载依赖，缓存齐全后可加 `--offline`。
+## Build & Run
+
+Install **JDK 21** and **Gradle 9.2.1**, then run the following from the project root. The first build requires network access to download dependencies; add `--offline` once cached.
 
 ```powershell
 gradle test build --no-daemon
 ```
 
-公开仓库不附带 Gradle Wrapper。如需使用，可在本地生成。
+The public repository omits the Gradle Wrapper. Generate it locally if needed:
 
 ```powershell
 gradle wrapper --gradle-version 9.2.1 --distribution-type bin
 ```
 
-生成后，Windows 可用 `.\gradlew.bat`，Linux 和 macOS 可用 `./gradlew` 代替 `gradle`。
+Afterward, use `.\gradlew.bat` on Windows or `./gradlew` on Linux and macOS in place of `gradle`.
 
-开发桥产物为 `build/libs/mc_dev_bridge-0.3.1.jar`。手动安装时，将单份 JAR 放入目标 NeoForge 测试实例的 `mods/`。构建不会自动部署到整合包。如需启动开发客户端，运行 `gradle runClient`。请保留 `build/moddev/` 下的 IDE 运行配置，避免执行 `clean` 或删除该目录。强制重编译请用 `gradle build --rerun-tasks`。
+The bridge artifact is written to `build/libs/mc_dev_bridge-0.3.1.jar`. For manual installation, place a single JAR in your target NeoForge test instance's `mods/` folder. Building never deploys automatically into a modpack. To launch a dev client, run `gradle runClient`. Preserve the IDE run configs under `build/moddev/`—avoid running `clean` or deleting that directory. Use `gradle build --rerun-tasks` for a forced recompile.
 
-联机测试服请按[OP 数据同步手册](docs/SERVER_DATA_EDITING_PROPOSAL.md)使用 `build/distributions/mc_dev_bridge-0.3.1-data-kit.zip`。服务端只装 `server/` 中的精简接收端，使用 KubeJS 时另装同目录下的适配脚本。作者客户端使用 `client/`。支持 `/dbdata check`、`apply`、`status`、`undo`，每个存档保留当前版和上一版。
+For multiplayer test servers, follow the [OP Data Sync Guide](docs/SERVER_DATA_EDITING_PROPOSAL.md) using `build/distributions/mc_dev_bridge-0.3.1-data-kit.zip`. Install only the slim receiver under `server/` on the server (plus the companion adapter script if using KubeJS), and use `client/` on the author client. Supports `/dbdata check`, `apply`, `status`, and `undo`, keeping the current and previous revision per save.
 
-启动后，Bridge 仅监听 `127.0.0.1`，默认端口 `25580`，冲突时可自动回退。以 `<gameDir>/mc_dev_bridge/discovery.json` 中的实际地址为准。只有实例发现文件含随机 Bearer Token，须保持私密。新版在 `~/.mc_dev_bridge/instances/<pid>.json` 中仅保留定位元数据。
+Once started, Bridge listens only on `127.0.0.1`, defaulting to port `25580` with automatic fallback on conflict. Check `<gameDir>/mc_dev_bridge/discovery.json` for the actual address. Only the instance discovery file contains the random Bearer token—keep it private. `~/.mc_dev_bridge/instances/<pid>.json` stores discovery metadata only.
 
-## 连接测试实例
+## Connecting to a Test Instance
 
-下面的 PowerShell 7 命令从项目根目录调用已启动的本地开发实例。其他实例需替换 `$gameDir`，PrismLauncher 一般使用实例下的 `minecraft` 目录。显式指定目录后，找不到该实例会报错。
+The PowerShell 7 snippet below connects from the project root to a running local dev instance. Replace `$gameDir` for other instances (PrismLauncher typically uses the instance's `minecraft` directory). An explicit directory that cannot be matched fails loudly.
 
 ```powershell
 $gameDir = (Resolve-Path ./run).Path
@@ -43,32 +45,32 @@ $target.tools
 & $cli check logs.query -GameDir $gameDir -ExpectedPid $target.pid -Body '{"minLevel":"WARN","limit":5}'
 ```
 
-MCP 客户端可从发现文件读取 `mcpUrl` 并设置 Bearer 鉴权。`tools/list` 使用下划线别名，调用时也接受点号名。专用服务端注册 18 个工具，客户端增至 25 个。连接远程服务器时，客户端上的 Bridge 不能直接读写远端世界。
+MCP clients can read `mcpUrl` from the discovery file and supply Bearer authentication. `tools/list` exposes underscore aliases while tool calls also accept dot notation. Dedicated servers register 18 tools; clients register 25. While connected to a remote server, a client-side Bridge cannot directly read or write the remote world.
 
-**从 0.2.1 起，新配置默认只读。** `config/mc_dev_bridge-common.toml` 中 `bridge.enableBridge=true`，`bridge.enableWriteTools` 与 `bridge.enableEval` 默认关闭。升级沿用已有 TOML 的值，尤其应核对旧版可能已开启的写入。命令、截图、连接多人服务器和读取静态字段值有独立开关，见[安全说明与升级清单](docs/SECURITY_021.md)。
+**Starting in `0.2.1`, new configs default to read-only.** In `config/mc_dev_bridge-common.toml`, `bridge.enableBridge=true` while `bridge.enableWriteTools` and `bridge.enableEval` default to `false`. Upgrades preserve existing TOML values—double-check instances that may have enabled writes previously. Commands, screenshots, remote server connections, and static field reads each have dedicated toggles; see the [Security & Upgrade Checklist](docs/SECURITY_021.md).
 
-权限等级 2 可以查看 `/devbridge status`。管理命令限定服务器控制台或有权限的单人世界所有者，聊天中无法复制令牌。授权范围改变或手动轮换后，重新连接并复核现场。已开始的操作不会自动回滚。
+Permission level 2 can view `/devbridge status`. Management commands are restricted to the server console or an authorized single-player owner; tokens cannot be copied from chat. Reconnect and re-verify state after changing permissions or rotating tokens. Operations already in flight do not roll back automatically.
 
-## 怎样减少重复调用
+## Reducing Round-Trips
 
-| 任务 | 建议 |
-|---|---|
-| 核对方块与机器 | `world.inspect` 一次读取最多 64 个位置，用 `fields` 选字段、`slotLimit` 限制槽位。只关心是否符合预期时用只读 `world.assert` |
-| 查标签或配方 | `registry.batch` 一次核对最多 256 个 ID，`recipe.inspect` 获取单个配方的原料、候选和结果 |
-| 等机器产出 | 在 `scenario.run` 中用 `wait_until` 等条件成立，`report:"failures"` 仅返回失败明细。纯读取可给 `world.assert` 设置 `timeoutTicks` |
-| 查重复异常 | 先看 `logs.summary`，再用 `logs.query` 筛选堆栈或读取后续日志 |
-| 验收画面 | `client.wait` 等界面稳定，`client.screenshot` 保存单张，`client.capture_views` 在私有单人测试存档中移动实际玩家并批量拍摄 |
+| Task | Recommendation |
+| --- | --- |
+| Inspect blocks and machines | `world.inspect` reads up to 64 positions at once; filter with `fields` and `slotLimit`. Use read-only `world.assert` when you only care whether expectations match. |
+| Check tags or recipes | `registry.batch` checks up to 256 IDs per call; `recipe.inspect` returns inputs, candidates, and outputs for a single recipe. |
+| Wait for machine output | Use `wait_until` inside `scenario.run` with `report:"failures"` to return only failure details. For pure reads, pass `timeoutTicks` to `world.assert`. |
+| Investigate repeated errors | Start with `logs.summary`, then filter stack traces or follow-up lines with `logs.query`. |
+| Verify visuals | Use `client.wait` for UI stability, `client.screenshot` for a single shot, and `client.capture_views` to move the player and capture batches in a private single-player test save. |
 
-**判断结果时同时检查工具与业务状态。** HTTP 200 和外层 `ok=true` 仍可能伴随 `data.passed=false`、`data.status="FAIL"`、命令失败或放置错误。超时不会回滚已经完成的写入。请在隔离测试世界验证，并在重试前检查现场。
+**Check both transport and business status.** HTTP 200 and outer `ok=true` can still carry `data.passed=false`, `data.status="FAIL"`, command failures, or placement errors. Timeouts do not roll back completed writes—test in an isolated world and inspect state before retrying.
 
-## Agent 与测试脚本
+## Agent & Test Scripts
 
-- 单次操作优先用 `preflight` 和 `check`。前者确认目标和可用工具，后者默认只读，可区分业务失败、预检拦截和结果未确认。见[调用规范与退出码](docs/API_REFERENCE.md#agent)。
-- [Skill](.agents/skills/mc-dev-bridge/SKILL.md) 可整目录复制到支持项目技能的 Agent 工作区。请将 `scripts/bridge_cli.ps1` 和 `scripts/McDevBridge.psm1` 保留在同一目录。
-- [操作示例](.agents/skills/mc-dev-bridge/references/playbooks.md) 展示如何复用 PowerShell 会话、核对存档、执行场景和清理现场。
-- [可选 Kotlin DSL](examples/kotlin-dsl/README.md) 在游戏外生成 `scenario.run` 的 JSON。按示例说明准备好 Gradle Wrapper 和依赖缓存后，运行 `pwsh -NoProfile -File .\examples\kotlin-dsl\verify.ps1` 可离线编译和验证示例。生成文件不会连接游戏，模组也无需 Kotlin 运行库或开启动态执行。实际提交场景需要写权限。
+- Prefer `preflight` and `check` for single operations: the former verifies target identity and available tools, while the latter defaults to read-only and distinguishes business failures, preflight rejections, and unconfirmed outcomes. See the [Agent Guide & Exit Codes](docs/API_REFERENCE.md#agent).
+- Copy the entire [Skill](.agents/skills/mc-dev-bridge/SKILL.md) directory into compatible agent workspaces, keeping `scripts/bridge_cli.ps1` and `scripts/McDevBridge.psm1` together.
+- See [Playbooks](.agents/skills/mc-dev-bridge/references/playbooks.md) for reusing PowerShell sessions, checking saves, executing scenarios, and cleaning up.
+- The [optional Kotlin DSL](examples/kotlin-dsl/README.md) generates `scenario.run` JSON outside the game. Once the Gradle Wrapper and dependency cache are prepared, run `pwsh -NoProfile -File .\examples\kotlin-dsl\verify.ps1` to compile and validate offline. Generated files do not connect to the game, and the mod does not require the Kotlin runtime or dynamic execution. Submitting scenarios requires write permission.
 
-## 贡献者
+## Contributors
 
-- [XNFu](https://github.com/XNFu2) 负责需求评审与实际使用反馈。
-- [gao918929](https://github.com/gao918929) 提供 ChatGPT 6.3 Astra 使用额度支持。
+- [XNFu](https://github.com/XNFu2) — Requirements review and real-world usage feedback.
+- [gao918929](https://github.com/gao918929) — ChatGPT 6.3 Astra usage quota support.
